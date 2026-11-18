@@ -1,133 +1,87 @@
-import sys
-from datetime import date, datetime
+"""Agent-facing tools. Thin wrappers that forward to the SupportEnv in the run context."""
 
-from agents import function_tool
-from loguru import logger
+from typing import Literal
 
-from .data import users_data
+from agents import RunContextWrapper, Tool, function_tool
+from pydantic import BaseModel
 
-TODAY = date(2026, 10, 24)
+from .env import SupportEnv
 
-# Keep diagnostic logs on stderr so they never become part of the chat response.
-logger.remove()
-logger.add(
-    sys.stderr,
-    colorize=None,
-    format="<cyan>[{level}]</cyan> {message}",
-    level="INFO",
-)
+
+class ReturnLine(BaseModel):
+    item_id: str
+    quantity: int
 
 
 @function_tool
-def get_user_purchase_history(user: str) -> dict:
-    """Fetch purchase history and explicitly report whether the username exists."""
-    logger.info("tool=get_user_purchase_history user={}", user)
-    purchases = users_data.get(user)
-    if purchases is None:
-        return {
-            "user_exists": False,
-            "user": user,
-            "purchases": {},
-            "message": f"We couldn't find an account for username '{user}'. Please check the username and try again.",
-        }
-    return {
-        "user_exists": True,
-        "user": user,
-        "purchases": purchases,
-        "message": "Purchase history found.",
-    }
-
-
-def _refund_assessment(user: str, items: list[str]) -> dict:
-    purchases = users_data.get(user)
-    if purchases is None:
-        return {
-            "status": "rejected",
-            "amount": 0,
-            "eligible_items": [],
-            "reasons": [f"The username '{user}' does not exist."],
-        }
-
-    requested_names = items
-    unique_names = list(dict.fromkeys(requested_names))
-    reasons = []
-    eligible_items = []
-    amount = 0
-
-    if len(unique_names) < len(requested_names):
-        reasons.append(
-            "Each item can only be refunded once; duplicate requests were collapsed."
-        )
-
-    for item_name in unique_names:
-        purchase = purchases.get(item_name)
-        if purchase is None:
-            reasons.append(f"{item_name} was not found in the user's purchase history.")
-            continue
-
-        purchase_date = datetime.strptime(purchase["date"], "%Y-%m-%d").date()
-        if purchase_date > TODAY:
-            reasons.append(
-                f"{item_name} was purchased in the future and is not refundable."
-            )
-            continue
-        if (TODAY - purchase_date).days > 30:
-            reasons.append(
-                f"{item_name} was purchased more than 30 days ago and is not refundable."
-            )
-            continue
-
-        eligible_items.append(item_name)
-        amount += purchase["price"]
-
-    if eligible_items and len(eligible_items) == len(unique_names):
-        status = "eligible"
-    elif eligible_items:
-        status = "partial"
-    else:
-        status = "rejected"
-
-    return {
-        "status": status,
-        "amount": amount,
-        "eligible_items": eligible_items,
-        "reasons": reasons,
-    }
+def verify_customer(
+    ctx: RunContextWrapper[SupportEnv], email: str, zip_code: str
+) -> dict:
+    """Verify a customer's identity with their account email and billing zip code.
+    Returns the customer_id on success. Required before accessing any account data."""
+    return ctx.context.verify_customer(email, zip_code)
 
 
 @function_tool
-def calculate_right_refund(user: str, items: list[str]) -> dict:
-    """Validate requested items against policy and calculate the refund amount."""
-
-    logger.info("tool=calculate_right_refund user={}", user)
-
-    return _refund_assessment(user, items)
+def get_customer_profile(ctx: RunContextWrapper[SupportEnv], customer_id: str) -> dict:
+    """Get a verified customer's profile: name, saved payment methods, and order IDs."""
+    return ctx.context.get_customer_profile(customer_id)
 
 
 @function_tool
-def issue_refund_ticket(user: str, items: list[str], refund_amount: int) -> dict:
-    """Issue a ticket only when every requested item and amount are eligible."""
+def get_order(ctx: RunContextWrapper[SupportEnv], order_id: str) -> dict:
+    """Get full order details: owner, status, dates, payment method, and items
+    (price, quantity, final_sale flag, already-refunded quantity)."""
+    return ctx.context.get_order(order_id)
 
-    logger.info("tool=issue_refund_ticket user={} amount={}", user, refund_amount)
-    assessment = _refund_assessment(user, items)
-    if assessment["status"] != "eligible":
-        return {
-            "status": "rejected",
-            "refund_amount": 0,
-            "message": "Refund ticket rejected because the requested items are not all eligible.",
-            "reasons": assessment["reasons"],
-        }
-    if refund_amount != assessment["amount"]:
-        return {
-            "status": "rejected",
-            "refund_amount": 0,
-            "message": "Refund ticket rejected because the amount does not match the eligible items.",
-            "reasons": [f"Expected amount: {assessment['amount']}"],
-        }
-    return {
-        "status": "issued",
-        "user": user,
-        "items": assessment["eligible_items"],
-        "refund_amount": refund_amount,
-        "message": f"Refund ticket issued successfully for ${refund_amount}.",
-    }
+
+@function_tool
+def cancel_order(
+    ctx: RunContextWrapper[SupportEnv], order_id: str, reason: str
+) -> dict:
+    """Cancel an order that has not shipped yet. The full amount is refunded to
+    the original payment method automatically. Irreversible."""
+    return ctx.context.cancel_order(order_id, reason)
+
+
+@function_tool
+def return_items(
+    ctx: RunContextWrapper[SupportEnv],
+    order_id: str,
+    items: list[ReturnLine],
+    reason: Literal["changed_mind", "damaged", "wrong_item", "other"],
+    refund_to: str,
+) -> dict:
+    """Process a return and issue the refund for specific items of a delivered order.
+    `refund_to` is a payment method ID. Irreversible."""
+    return ctx.context.return_items(
+        order_id, [line.model_dump() for line in items], reason, refund_to
+    )
+
+
+@function_tool
+def escalate_to_human(
+    ctx: RunContextWrapper[SupportEnv],
+    category: Literal[
+        "lost_package",
+        "high_value_refund",
+        "damage_claim_review",
+        "suspected_fraud",
+        "customer_request",
+        "other",
+    ],
+    summary: str,
+    order_id: str | None = None,
+) -> dict:
+    """Hand the case to a human specialist with a short summary."""
+    return ctx.context.escalate_to_human(category, summary, order_id)
+
+
+ALL_TOOLS: list[Tool] = [
+    verify_customer,
+    get_customer_profile,
+    get_order,
+    cancel_order,
+    return_items,
+    escalate_to_human,
+]

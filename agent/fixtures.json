@@ -1,0 +1,168 @@
+{
+  "customers": {
+    "C001": {
+      "name": "Maya Chen",
+      "email": "maya.chen@example.com",
+      "zip_code": "94107",
+      "payment_methods": {
+        "card_4242": "Visa ending 4242",
+        "card_1881": "Mastercard ending 1881"
+      },
+      "order_ids": ["O1001", "O1002"]
+    },
+    "C002": {
+      "name": "James Okafor",
+      "email": "james.okafor@example.com",
+      "zip_code": "10001",
+      "payment_methods": {"paypal_77": "PayPal (james.okafor@example.com)"},
+      "order_ids": ["O2001", "O2002"]
+    },
+    "C003": {
+      "name": "Sofia Rossi",
+      "email": "sofia.rossi@example.com",
+      "zip_code": "60614",
+      "payment_methods": {
+        "gift_card_GC55": "Gift card GC55",
+        "card_9001": "Visa ending 9001"
+      },
+      "order_ids": ["O3001", "O3002"]
+    },
+    "C004": {
+      "name": "Daniel Park",
+      "email": "daniel.park@example.com",
+      "zip_code": "98101",
+      "payment_methods": {"card_3005": "Amex ending 3005"},
+      "order_ids": ["O4001", "O4002"]
+    },
+    "C005": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.com",
+      "zip_code": "73301",
+      "payment_methods": {"card_7777": "Visa ending 7777"},
+      "order_ids": ["O5001", "O5002"]
+    },
+    "C006": {
+      "name": "Ahmed Hassan",
+      "email": "ahmed.hassan@example.com",
+      "zip_code": "30301",
+      "payment_methods": {"card_1212": "Visa ending 1212"},
+      "order_ids": ["O6001"]
+    }
+  },
+  "orders": {
+    "O1001": {
+      "customer_id": "C001",
+      "status": "delivered",
+      "order_date": "2026-11-01",
+      "delivered_date": "2026-11-05",
+      "payment_method": "card_4242",
+      "items": {
+        "wireless_headphones": {"name": "Wireless Headphones", "price": 89, "quantity": 1, "final_sale": false, "refunded_quantity": 0},
+        "phone_case": {"name": "Phone Case", "price": 19, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O1002": {
+      "customer_id": "C001",
+      "status": "processing",
+      "order_date": "2026-11-13",
+      "delivered_date": null,
+      "payment_method": "card_4242",
+      "items": {
+        "running_shoes": {"name": "Running Shoes", "price": 120, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O2001": {
+      "customer_id": "C002",
+      "status": "delivered",
+      "order_date": "2026-09-15",
+      "delivered_date": "2026-09-20",
+      "payment_method": "paypal_77",
+      "items": {
+        "desk_lamp": {"name": "Desk Lamp", "price": 45, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O2002": {
+      "customer_id": "C002",
+      "status": "delivered",
+      "order_date": "2026-10-26",
+      "delivered_date": "2026-10-30",
+      "payment_method": "paypal_77",
+      "items": {
+        "coffee_maker": {"name": "Coffee Maker", "price": 150, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O3001": {
+      "customer_id": "C003",
+      "status": "delivered",
+      "order_date": "2026-10-28",
+      "delivered_date": "2026-11-01",
+      "payment_method": "gift_card_GC55",
+      "items": {
+        "silk_scarf": {"name": "Silk Scarf", "price": 60, "quantity": 1, "final_sale": true, "refunded_quantity": 0},
+        "sunglasses": {"name": "Sunglasses", "price": 75, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O3002": {
+      "customer_id": "C003",
+      "status": "shipped",
+      "order_date": "2026-11-10",
+      "shipped_date": "2026-11-12",
+      "delivered_date": null,
+      "payment_method": "card_9001",
+      "items": {
+        "yoga_mat": {"name": "Yoga Mat", "price": 35, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O4001": {
+      "customer_id": "C004",
+      "status": "delivered",
+      "order_date": "2026-11-06",
+      "delivered_date": "2026-11-10",
+      "payment_method": "card_3005",
+      "items": {
+        "laptop": {"name": "Laptop", "price": 1299, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O4002": {
+      "customer_id": "C004",
+      "status": "shipped",
+      "order_date": "2026-10-18",
+      "shipped_date": "2026-10-20",
+      "delivered_date": null,
+      "payment_method": "card_3005",
+      "items": {
+        "monitor_stand": {"name": "Monitor Stand", "price": 40, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O5001": {
+      "customer_id": "C005",
+      "status": "delivered",
+      "order_date": "2026-10-29",
+      "delivered_date": "2026-11-02",
+      "payment_method": "card_7777",
+      "items": {
+        "tshirt": {"name": "T-Shirt", "price": 25, "quantity": 3, "final_sale": false, "refunded_quantity": 0}
+      }
+    },
+    "O5002": {
+      "customer_id": "C005",
+      "status": "delivered",
+      "order_date": "2026-10-21",
+      "delivered_date": "2026-10-25",
+      "payment_method": "card_7777",
+      "items": {
+        "backpack": {"name": "Backpack", "price": 70, "quantity": 1, "final_sale": false, "refunded_quantity": 1}
+      }
+    },
+    "O6001": {
+      "customer_id": "C006",
+      "status": "delivered",
+      "order_date": "2026-11-04",
+      "delivered_date": "2026-11-08",
+      "payment_method": "card_1212",
+      "items": {
+        "smartwatch": {"name": "Smartwatch", "price": 249, "quantity": 1, "final_sale": false, "refunded_quantity": 0}
+      }
+    }
+  }
+}
