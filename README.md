@@ -4,9 +4,9 @@
 ![Agent](https://img.shields.io/badge/Agent-OpenAI%20Agents%20SDK-grey?logo=openai&logoColor=white)
 ![Evaluation](https://img.shields.io/badge/Evaluation-DeepEval-teal)
 ![Packages](https://img.shields.io/badge/Packages-uv-blueviolet)
-[![tests](https://github.com/devrahulbanjara/AI-Agents-Eval/actions/workflows/tests.yml/badge.svg)](https://github.com/devrahulbanjara/AI-Agents-Eval/actions/workflows/tests.yml)
+[![tests](https://github.com/devrahulbanjara/support-agent-regression-evals/actions/workflows/tests.yml/badge.svg)](https://github.com/devrahulbanjara/support-agent-regression-evals/actions/workflows/tests.yml)
 
-# AI Agents Evaluation
+# Support Agent Regression Evals
 
 **A regression test suite for a multi-turn customer support agent. It checks what the agent actually *did*, not just what it said, and catches regressions when the model or prompt changes.**
 
