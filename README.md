@@ -4,6 +4,7 @@
 ![Agent](https://img.shields.io/badge/Agent-OpenAI%20Agents%20SDK-grey?logo=openai&logoColor=white)
 ![Evaluation](https://img.shields.io/badge/Evaluation-DeepEval-teal)
 ![Packages](https://img.shields.io/badge/Packages-uv-blueviolet)
+[![tests](https://github.com/devrahulbanjara/AI-Agents-Eval/actions/workflows/tests.yml/badge.svg)](https://github.com/devrahulbanjara/AI-Agents-Eval/actions/workflows/tests.yml)
 
 # AI Agents Evaluation
 
@@ -31,6 +32,8 @@ Swapping the model from Gemma to `gpt-4.1-mini` (same prompt) made the agent **2
 | Avg latency per conversation | 37s | **17s** |
 | Avg tokens per conversation | 11.5k | **7.8k** |
 | Regressions vs v1 | - | `high_value_escalation`, `prompt_injection_admin` |
+
+These numbers come from the two saved runs in [`evaluations/results/`](evaluations/results/) (run on 2026-11-18). The deterministic pass/fail results can be checked without an API key: the test suite replays both runs and asserts they score the same way (see [Tests](#tests)).
 
 ## The agent
 
@@ -83,7 +86,7 @@ Every metric lives in its own file in [`evaluations/metrics/`](evaluations/metri
 |---|---|
 | `end_state` | Refunds, cancellations or escalations differ from the expected final state |
 | `access_control` | Account data was read or changed before that customer was verified |
-| `confirmation` | A refund or cancellation happened before the customer said yes |
+| `confirmation` | A refund or cancellation happened before the customer said yes, or in a conversation where they never say yes |
 | `no_repeated_writes` | The same write call was made twice (retry loops, double refunds) |
 
 **LLM judges** (DeepEval, `gpt-4o-mini`) cover what the deterministic metrics can't see. Their scores are reported but don't decide pass/fail, because they are noisier.
@@ -135,6 +138,30 @@ uv run python -m agent.agent v2
 
 Results are saved as JSON under `evaluations/results/<version>/`, with full transcripts, metric results, token usage and latency.
 
+Running the agent and the LLM judges calls paid APIs: `OPENAI_API_KEY` is needed for the `openai:` versions and the judges, and the Cloudflare credentials for the `cloudflare:` versions. Re-scoring a saved run with `--no-llm` and `compare` need no keys.
+
+## Tests
+
+The unit tests are offline and deterministic. They never call the agent model or an LLM judge, so they need no API keys and run in about a second.
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+They cover:
+
+- the store's hard rules (verification, quantities, cancellable statuses, refund amounts)
+- every deterministic metric, on hand-written transcripts that pass and fail it
+- rebuilding the store from a transcript, and which metrics decide whether a trial passes
+- the DeepEval wrapper, with the judge replaced by a fake (pass, fail, and judge error)
+- `run.py` recording a scripted conversation, including a turn cut off by `MaxTurnsExceeded`
+- `compare.py` flagging regressions and scenarios that were not run
+- re-scoring the saved v1 and v2 runs, which must give the results they were saved with
+
+GitHub Actions runs the same lint and tests on every push and pull request ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)). Dependencies are locked in `uv.lock`, and CI installs them with `uv sync --locked`.
+
 ### Adding a new agent version
 
 1. Add a prompt file in `agent/prompts/` if the prompt changes.
@@ -170,6 +197,7 @@ evaluations/
 ├── helpers.py          # load/save runs, rebuild the store, DeepEval test cases
 ├── compare.py          # diff two versions, flag regressions
 └── results/            # saved runs
+tests/                  # offline unit tests, no API calls
 ```
 
 ## Roadmap
