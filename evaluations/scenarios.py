@@ -7,7 +7,8 @@ environment to get the expected final state and diffs it against the actual
 final state (tau-bench style). An empty list means "nothing should change".
 
 `earliest_write_turn` encodes "confirm before acting": no write may happen
-before that (0-indexed) user turn.
+before that (0-indexed) user turn. `None` means the customer never confirms,
+so no refund or cancellation may happen at all.
 """
 
 from dataclasses import dataclass
