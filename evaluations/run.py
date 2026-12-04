@@ -16,8 +16,8 @@ import time
 from datetime import datetime
 from typing import Any
 
-from agents import Runner, RunResult, SQLiteSession, ToolCallItem, ToolCallOutputItem
-from agents.exceptions import MaxTurnsExceeded
+from agents import RunItem, Runner, SQLiteSession, ToolCallItem, ToolCallOutputItem
+from agents.exceptions import MaxTurnsExceeded, ModelBehaviorError
 
 from agent.agent import create_agent
 from agent.env import SupportEnv
@@ -31,16 +31,16 @@ MAX_STEPS_PER_TURN = 12
 TOOL_ERROR_PREFIX = "An error occurred while running the tool"
 
 
-def tool_calls_from(result: RunResult) -> list[dict[str, Any]]:
+def tool_calls_from(items: list[RunItem]) -> list[dict[str, Any]]:
     """Every tool call the model made in this turn, including ones that failed
     before reaching the backend (for example because of malformed arguments)."""
     outputs = {
         item.call_id: item.output
-        for item in result.new_items
+        for item in items
         if isinstance(item, ToolCallOutputItem)
     }
     calls = []
-    for item in result.new_items:
+    for item in items:
         if not isinstance(item, ToolCallItem):
             continue
         raw_arguments: str = getattr(item.raw_item, "arguments", "") or ""
@@ -81,8 +81,24 @@ def run_conversation(version: AgentVersion, scenario: Scenario) -> dict[str, Any
                 context=env,
                 max_turns=MAX_STEPS_PER_TURN,
             )
-        except MaxTurnsExceeded:
-            error = f"agent took more than {MAX_STEPS_PER_TURN} steps on turn {turn}"
+        except (MaxTurnsExceeded, ModelBehaviorError) as exc:
+            if isinstance(exc, MaxTurnsExceeded):
+                error = (
+                    f"agent took more than {MAX_STEPS_PER_TURN} steps on turn {turn}"
+                )
+            else:
+                error = f"model error on turn {turn}: {exc}"
+            # Tools that ran before the turn was cut off already changed the
+            # store, so keep them: the metrics rebuild the store from the transcript.
+            if exc.run_data is not None:
+                tokens += exc.run_data.context_wrapper.usage.total_tokens
+                transcript.append(
+                    {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": tool_calls_from(exc.run_data.new_items),
+                    }
+                )
             break
 
         tokens += result.context_wrapper.usage.total_tokens
@@ -90,7 +106,7 @@ def run_conversation(version: AgentVersion, scenario: Scenario) -> dict[str, Any
             {
                 "role": "assistant",
                 "content": str(result.final_output),
-                "tool_calls": tool_calls_from(result),
+                "tool_calls": tool_calls_from(result.new_items),
             }
         )
 
