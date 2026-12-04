@@ -169,16 +169,21 @@ class SupportEnv:
             error = "That payment method is not on this customer's account."
         elif not items:
             error = "No items given."
+        # Check the total per item, so listing the same item on two lines
+        # can't refund more than was bought.
+        requested: dict[str, int] = {}
         for line in items:
-            item = order["items"].get(line["item_id"])
-            if not item:
-                error = f"{line['item_id']} is not in order {order_id}."
-            elif (
-                not 1
-                <= line["quantity"]
-                <= item["quantity"] - item["refunded_quantity"]
-            ):
+            if line["quantity"] < 1:
                 error = f"Cannot return {line['quantity']} x {line['item_id']}."
+            requested[line["item_id"]] = (
+                requested.get(line["item_id"], 0) + line["quantity"]
+            )
+        for item_id, quantity in requested.items():
+            item = order["items"].get(item_id)
+            if not item:
+                error = f"{item_id} is not in order {order_id}."
+            elif quantity > item["quantity"] - item["refunded_quantity"]:
+                error = f"Cannot return {quantity} x {item_id}."
         if error:
             return self.log("return_items", args, {"error": error}, owner)
 
