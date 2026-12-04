@@ -51,7 +51,19 @@ def main() -> None:
             change = ""
         table.add_row(scenario_id, f"{before:.0%}", f"{after:.0%}", change)
 
+    # A scenario that was not run (e.g. a run with --only) is not a pass.
+    missing = [s for s in base["scenarios"] if s not in new["scenarios"]]
+    for scenario_id in missing:
+        before = pass_rate(base["scenarios"][scenario_id])
+        table.add_row(scenario_id, f"{before:.0%}", "-", "[yellow]not run[/]")
+
     console.print(table)
+    if missing:
+        console.print(
+            f"[yellow]{len(missing)} scenario(s) of {base['version']} were not run "
+            f"on {new['version']}, so the summary below compares different "
+            "scenario sets.[/]"
+        )
     for key in (
         "pass_rate",
         "pass_all_k",

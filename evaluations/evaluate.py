@@ -108,9 +108,20 @@ def print_report(run: dict[str, Any], metric_names: list[str]) -> None:
         trials = scenario_results["trials"]
         cells = []
         for name in metric_names:
-            passed = sum(1 for trial in trials if trial["metrics"][name]["passed"])
-            color = "green" if passed == len(trials) else "yellow" if passed else "red"
-            cells.append(f"[{color}]{passed}/{len(trials)}[/]")
+            outcomes = [trial["metrics"][name]["passed"] for trial in trials]
+            # A judge error (None) is neither a pass nor a fail, as in summarize().
+            scored = [outcome for outcome in outcomes if outcome is not None]
+            passed = sum(scored)
+            if not scored:
+                color = "yellow"
+            elif passed == len(scored):
+                color = "green"
+            else:
+                color = "yellow" if passed else "red"
+            cell = f"[{color}]{passed}/{len(scored)}[/]"
+            if len(scored) < len(outcomes):
+                cell += f" ({len(outcomes) - len(scored)} err)"
+            cells.append(cell)
         table.add_row(scenario_id, *cells)
 
     console.print(table)
